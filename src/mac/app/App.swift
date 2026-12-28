@@ -33,6 +33,7 @@ import ServiceManagement
     let test = CommandLine.arguments.contains("--self-test")
     let engine = Engine(), mic = Microphone(), keys = TVKeys(), pen = Pen()
     let hud = RecorderHUD()
+    lazy var updates = VoiceUpdates(self)
     var system:Fields = [:]
     var prefs:Fields { system.fields("preferences") }
     var mode:Fields { prefs.rows("modes").first { $0.str("id") == prefs.str("modeId") } ?? [:] }
@@ -70,7 +71,7 @@ import ServiceManagement
     let newEntry = Push("","square.and.pencil",hint:"Start fresh (⌘N)").borderless().sized(28)
     let tab = Segments("Workspace",["Dictation","Meetings"])
     var meeting:Bool { tab.selectedSegment == 1 }
-    let search = NSSearchField()
+    let search = SidebarSearch()
     let library = NSTableView()
     let libraryScroll = NSScrollView()
     let noHistory = paragraph("",12)
@@ -212,6 +213,7 @@ import ServiceManagement
         if !test {
             menus()
             listen()
+            updates.start()
         }
     }
 
@@ -285,7 +287,7 @@ import ServiceManagement
         libraryScroll.fill(list)
         list.addSubview(noHistory)
         let foot = stack([gear,spacer(),openFile],false,0)
-        let nav = column(tab,searchWell(search),list,pager,foot)
+        let nav = column(tab,searchWell(search),list,pager,updates.button,foot)
         nav.setCustomSpacing(6,after:list)
         nav.setCustomSpacing(2,after:pager)
         nav.translatesAutoresizingMaskIntoConstraints = false
@@ -517,10 +519,7 @@ import ServiceManagement
                 }
                 return key
             }
-            guard key.keyCode == 53 else { return key }
-            if self.live != nil { self.shortcut("escape"); return nil }
-            if self.editing { self.edit(false); return nil }
-            return key
+            return self.handleWindowKey(key) ? nil : key
         }
         for event in [NSWorkspace.willSleepNotification,NSWorkspace.sessionDidResignActiveNotification] {
             observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName:event,object:nil,queue:.main) { [weak self] _ in
@@ -590,6 +589,7 @@ import ServiceManagement
     }
     @objc func show() {
         guard !test else { return }
+        updates.interacted()
         updateDock(windowOpen:true)
         main.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
@@ -617,6 +617,7 @@ import ServiceManagement
         return .terminateNow
     }
     func applicationWillTerminate(_ notification:Notification) {
+        updates.stop()
         pen.cancel()
         live?.target?.invalidate()
         mic.stop(discard:true)
@@ -636,7 +637,7 @@ import ServiceManagement
         app.addItem(withTitle:"Settings…",action:#selector(settings),keyEquivalent:",").target = self
         app.addItem(.separator())
         app.addItem(withTitle:"Hide Tess Voice",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
-        app.addItem(withTitle:"Quit Tess Voice",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        app.addItem(withTitle:"Quit Tess Voice",action:#selector(quitVoice),keyEquivalent:"q").target = self
         menuBar.addItem(editItem)
         editItem.submenu = edit
         for (name,sel,key) in [("Undo","undo:","z"),("Redo","redo:","Z"),("Cut","cut:","x"),("Copy","copy:","c"),
@@ -678,6 +679,10 @@ import ServiceManagement
     func menuNeedsUpdate(_ menu:NSMenu) {
         menu.removeAllItems()
         menu.addItem(withTitle:"Open Tess Voice",action:#selector(show),keyEquivalent:"").target = self
+        if live == nil && !updates.button.isHidden {
+            let item = menu.addItem(withTitle:updates.button.title,action:updates.busy ? nil : #selector(installUpdate),keyEquivalent:"")
+            item.target = self
+        }
         menu.addItem(.separator())
         if let take = live {
             if !hud.window.isVisible && !take.training && take.file == nil {
@@ -692,9 +697,10 @@ import ServiceManagement
             menu.addItem(withTitle:"Release idle models",action:#selector(releaseIdleModels),keyEquivalent:"").target = self
         }
         menu.addItem(.separator())
-        menu.addItem(withTitle:"Quit Tess Voice",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        menu.addItem(withTitle:"Quit Tess Voice",action:#selector(quitVoice),keyEquivalent:"q").target = self
     }
     @objc func openDictation() { visit(0) }
+    @objc func installUpdate() { updates.install() }
     @objc func openMeetings() { visit(1) }
     @objc func showRecorder() {
         guard let take = live, !take.training, take.file == nil else { return }

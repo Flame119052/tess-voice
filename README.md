@@ -32,6 +32,16 @@ Tess Voice starts in the menu bar. Click the striped **T** and choose **Open Tes
 
 To start automatically, use **Settings → General → Open at login**. If an older login item reports a missing document, check that it points to the installed app itself. Avoid adding a second entry through a symbolic link. Keep backup bundles outside Applications.
 
+### Keyboard and updates
+
+Press **⌘,** for Settings, **⌘F** to search and **⌘S** to save. **Escape** cancels a shortcut recording, then clears a search, then closes Settings. **⌘W** closes the current window or sheet. **⌘Q** quits Tess Voice. While recording a new shortcut, Quit and Close remain available.
+
+In builds with **Settings → General → Updates**, choose **Beta** to follow tested development builds or **Stable** to follow GitHub Releases. Version 0.2.0 needs one manual installer upgrade to get this feature. Switching channels waits for a newer build and never downgrades your current app.
+
+Each Mac checks the same signed GitHub feed on launch and about every six hours. Choose **Check now** to refresh. When a new build is available, choose **Update** on the home screen, in the menu bar or in the notification. Quick updates can prepare automatically at startup while the app stays idle. Turn off **Quick updates at startup** to approve each one. Larger updates always ask. If you start recording or editing, finish first and use **Restart to update** when ready. A sleeping or offline Mac catches up separately.
+
+Only the updater contacts GitHub for these checks. It sends no speech, transcripts or editor contents. See [publishing and verification](docs/mac-updates.md) for the release process.
+
 ### Dictation
 
 1. Click in a text field in another app. Hold your shortcut, speak and release to paste. The default is **Option + Space**. Click the microphone in Tess Voice to record for review here. To change the shortcut, click the displayed keys and press the new combination. For a single modifier, press it and let go. Test it in **Settings → Shortcuts** with the microphone off.

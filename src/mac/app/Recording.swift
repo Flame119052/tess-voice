@@ -110,6 +110,7 @@ extension VoiceApp {
                training:Bool = false, file:FileAudio? = nil, macAudio:Bool = false) {
         let fromPreferences = key && tool?.canLeave == true
         guard atRest, sheet == nil || training || fromPreferences else { target?.invalidate(); return }
+        updates.interacted()
         if fromPreferences { tool?.dismiss() }
         let take = Take(kind,target:target,file:file,training:training,key:key,trigger:prefs.str("trigger"))
         take.autoPaste = prefs.flag("autoPaste") && mode.flag("autoPaste")
@@ -367,7 +368,7 @@ extension VoiceApp {
            let clipboard = board ?? (test ? nil : NSPasteboard.general),
            TVCopyTranscript(clipboard,take.target?.clipboardGeneration ?? initial,text) {
             let uncertain = take.target?.pasteUnconfirmed == true
-            hud.notice(uncertain ? "Copied. Check the field before pasting." : "Copied. Press ⌘V to paste.",onscreen:!test)
+            hud.notice(uncertain ? "Copied · Check before pasting" : "Copied · ⌘V to paste",onscreen:!test,copied:true)
             return
         }
         let message:String

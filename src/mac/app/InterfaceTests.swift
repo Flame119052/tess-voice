@@ -85,6 +85,23 @@ extension VoiceApp {
         system["models"] = inventory
     }
     func testShortcutRecorder() throws {
+        let shortcuts:[(String,NSEvent.ModifierFlags,UInt16,WindowCommand?)] = [
+            ("q",.command,12,.quit), ("w",.command,13,.close), ("f",.command,3,.find),
+            ("s",.command,1,.save), ("s",[.command,.control],1,.sidebar),
+            ("Z",[.command,.shift],6,.redo), ("z",.command,6,.undo),
+            ("1",.command,18,.dictation), ("2",.command,19,.meetings),
+            ("v",.command,9,.paste), ("r",.command,15,.record),
+            ("q",[],12,nil), ("q",[.command,.option],12,nil), ("\u{1b}",[],53,.escape)
+        ]
+        for (text,flags,code,expected) in shortcuts {
+            guard let event = NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:flags,timestamp:0,
+                    windowNumber:0,context:nil,characters:text,charactersIgnoringModifiers:text,isARepeat:false,keyCode:code),
+                  WindowCommand(event) == expected else { throw messageError("Window shortcut routing failed for key \(code).") }
+        }
+        guard WindowCommand.selectAll.editorAction == NSSelectorFromString("selectAll:"),
+              WindowCommand.undo.editorAction == NSSelectorFromString("undo:"),
+              search.focusRingType == .none else { throw messageError("Editor shortcuts or search focus failed.") }
+        print("Window shortcuts, modifier isolation and search focus passed")
         let saved = system
         defer { system = saved }
         var sample = prefs

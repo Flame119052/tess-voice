@@ -126,6 +126,10 @@ struct ShortcutCapture {
                 if !onButton { self.finish(nil) }
                 return event
             }
+            if let command = WindowCommand(event), command == .quit || command == .close {
+                self.finish(nil)
+                return event
+            }
             switch self.capture.key(Int(event.keyCode),flags:event.modifierFlags.rawValue,
                                     modifier:event.type == .flagsChanged,repeating:event.type == .keyDown && event.isARepeat) {
             case .pending(let key):

@@ -46,8 +46,11 @@ final class PageScroll: NSScrollView {
     return stack([label(title,13,.semibold),card],true,8)
 }
 @MainActor func setting(_ title:String,_ note:String = "",_ controls:NSView...) -> NSView {
+    settingRow(title,note.isEmpty ? nil : paragraph(note,12),controls)
+}
+@MainActor private func settingRow(_ title:String,_ note:NSTextField?,_ controls:[NSView]) -> NSView {
     let name = label(title,13,.medium)
-    let words = stack(note.isEmpty ? [name] : [name,paragraph(note,12)],true,3)
+    let words = stack([name,note].compactMap { $0 },true,3)
     words.setHuggingPriority(.init(1),for:.horizontal)
     let line = stack([words]+controls,false,8)
     line.setCustomSpacing(16,after:words)
@@ -70,6 +73,7 @@ final class PageScroll: NSScrollView {
     let actionBar = NSStackView()
     let heading: NSTextField
     let rail:NSView?
+    var afterDismiss:(()->Void)?
     init(_ owner:VoiceApp,_ title:String,_ width:CGFloat = 660,_ height:CGFloat = 536,sidebar:Bool = false) {
         app = owner
         panel = NSPanel(contentRect:.init(x:0,y:0,width:width,height:height),
@@ -132,6 +136,9 @@ final class PageScroll: NSScrollView {
             self.app.tool = nil
             self.app.configure()
             self.app.refresh()
+            let action = self.afterDismiss
+            self.afterDismiss = nil
+            action?()
         }
     }
     func notice(_ text:String,_ error:Bool = false) {
@@ -171,14 +178,14 @@ private enum Topic:Int,CaseIterable {
         case .vocabulary: return ("Vocabulary","character.book.closed","dictionary custom words spelling spellings aliases names replace")
         case .models: return ("Models","waveform","download install remove import speech language cohere nano s1 mini superwhisper")
         case .performance: return ("Performance","gauge.with.dots.needle.67percent","speed memory ram cpu gpu npu neural engine core ml metal battery")
-        case .general: return ("General","gearshape","system launch open login start theme dark light appearance dock")
+        case .general: return ("General","gearshape","system launch open login start theme dark light appearance dock update release beta stable")
         case .privacy: return ("Privacy","hand.raised","storage directory folder data permissions history retention delete audio playback save drawing")
         }
     }
 }
 
 @MainActor final class PreferencesPanel: PanelController, NSSearchFieldDelegate {
-    private let filter = NSSearchField()
+    private let filter = SidebarSearch()
     private let links = NSView()
     private var selector = NavList("Settings",[])
     private var visibleTopics = Topic.allCases
@@ -217,6 +224,8 @@ private enum Topic:Int,CaseIterable {
         filter.delegate = self
         filter.target = self
         filter.action = #selector(jump)
+        filter.sendsWholeSearchString = true
+        panel.initialFirstResponder = close
         let top = stack([title,searchWell(filter),links],true,16)
         top.translatesAutoresizingMaskIntoConstraints = false
         if let rail {
@@ -259,6 +268,18 @@ private enum Topic:Int,CaseIterable {
         selector.fill(links)
     }
     func controlTextDidChange(_ notification:Notification) { buildLinks() }
+    var capturingShortcut:Bool { recorder?.listening == true }
+    func findSetting() { panel.makeFirstResponder(filter); filter.selectText(nil) }
+    func escapeSettings() {
+        if capturingShortcut { recorder?.cancel(); return }
+        if !filter.stringValue.isEmpty {
+            filter.stringValue = ""
+            buildLinks()
+            return
+        }
+        dismiss()
+    }
+    func saveSettings() { if dirty && !saving { _ = commit() } }
     @objc private func jump() {
         guard !filter.stringValue.isEmpty, let first = visibleTopics.first else { return }
         change(first)
@@ -591,6 +612,21 @@ private enum Topic:Int,CaseIterable {
         }
     }
     func general() {
+        let updates = app.updates
+        let track = Choice([("stable","Stable"),("beta","Beta")],updates.channel).wide(110)
+        let check = Push("Check now")
+        let quick = ToggleSwitch("Quick updates at startup",updates.quick)
+        let updateNote = paragraph("",12)
+        track.choose = { [weak updates] in updates?.channel = $0 }
+        check.invoke = { [weak updates] in updates?.check(manual:true) }
+        quick.changed = { [weak quick,weak updates] in updates?.quick = quick?.on == true }
+        updates.changed = { [weak updates,weak check,weak updateNote,weak track] in
+            guard let updates else { return }
+            track?.isEnabled = !updates.busy
+            check?.isEnabled = !updates.busy
+            updateNote?.stringValue = updates.status.isEmpty ? "Tess Voice "+updates.current : updates.status
+        }
+        updates.changed?()
         let launch = ToggleSwitch("Open at login",app.prefs.flag("launchAtLogin"))
         launch.changed = { [weak self,weak launch] in
             guard let self, let launch, !self.app.test else { return }
@@ -608,7 +644,11 @@ private enum Topic:Int,CaseIterable {
                 setting("Theme","",choice("theme","Theme",[("auto","Match system"),("light","Light"),("dark","Dark")])),
                 setting("Show in Dock","Only while the main window is open.",toggle("dock","Show in Dock"))
             ]),
-            section("Startup",[setting("Open at login","",launch)])
+            section("Startup",[setting("Open at login","",launch)]),
+            section("Updates",[
+                settingRow("Channel",updateNote,[track,check]),
+                setting("Quick updates at startup","Larger updates always ask first.",quick)
+            ])
         ])
     }
     func dictation(_ selected:String, new:Bool = false) {
@@ -871,9 +911,17 @@ private enum Topic:Int,CaseIterable {
         let text = "Installing model… \(Int(ratio*100))%"
         if message.stringValue != text { notice(text) }
     }
-    override func dismiss() {
-        guard downloading.isEmpty else { return }
-        settle({ [weak self] in self?.leave() })
+    override func dismiss() { finishSettings {} }
+    func finishSettings(quitting:Bool = false,_ action:@escaping ()->Void) {
+        guard !moving, afterDismiss == nil else { return }
+        if !downloading.isEmpty {
+            guard quitting else { notice("Finish the model download first."); return }
+            guard app.confirm("Quit during download?","The model download will stop.","Quit") else { return }
+        }
+        settle({ [weak self] in
+            self?.afterDismiss = action
+            self?.leave()
+        })
     }
     private func leave() { super.dismiss() }
     func vocabulary() {
@@ -942,6 +990,14 @@ private enum Topic:Int,CaseIterable {
 extension PreferencesPanel {
     func testPages(_ views:TestViews) throws {
         guard app.test else { return }
+        filter.stringValue = "vocabulary"
+        buildLinks()
+        guard visibleTopics == [.vocabulary], filter.focusRingType == .none,
+              panel.initialFirstResponder !== filter else { throw messageError("Settings search or initial focus failed.") }
+        escapeSettings()
+        guard filter.stringValue.isEmpty, visibleTopics == Topic.allCases else {
+            throw messageError("Escape did not clear the settings search.")
+        }
         for topic in Topic.allCases {
             change(topic)
             panel.contentView?.layoutSubtreeIfNeeded()

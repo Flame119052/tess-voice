@@ -48,7 +48,7 @@ if [[ -z "${TESS_ANE_WORKER:-}${TESS_NO_ANE:-}${TESS_REUSE_DEPS:-}${TESS_BUILD_S
     exit 0
   fi
 fi
-require_closed_app
+if [[ -z "${TESS_UPDATE_STAGE:-}" ]]; then require_closed_app; fi
 work="$(mktemp -d "${TMPDIR:-/tmp}/tess-voice-install.XXXXXXXX")"
 installed=0
 restore_trial() {
@@ -96,6 +96,15 @@ else
   node scripts/prepare-pair.mjs "$profile" "${TESS_VOICE_MODELS:-}" --preserve
 fi
 tess_check_update "$previous" "$app" "$prior_signer" "$signer"
+if [[ -n "${TESS_UPDATE_STAGE:-}" ]]; then
+  # In-app updates build alongside the running app. Only the separate
+  # handoff after an idle check is allowed to replace a live installation.
+  [[ -O "$TESS_UPDATE_STAGE" && -d "$TESS_UPDATE_STAGE" && ! -L "$TESS_UPDATE_STAGE" &&
+     ! -e "$TESS_UPDATE_STAGE/Tess Voice.app" && -f "$previous/Contents/Info.plist" ]]
+  mv "$app" "$TESS_UPDATE_STAGE/Tess Voice.app"
+  installed=1
+  exit 0
+fi
 mkdir "$work/tess-test-isolated"
 mkdir -p "${dest%/*}"
 require_closed_app

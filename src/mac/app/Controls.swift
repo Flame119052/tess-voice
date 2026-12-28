@@ -26,12 +26,23 @@ let nanoID = "cohere-transcribe-2.0-nano"
     v.setContentCompressionResistancePriority(.defaultLow,for:.horizontal)
     return v
 }
-// A single background for search in both sidebars. The search cell handles
-// text, focus, cancellation and keyboard navigation on top of it.
-@MainActor func searchWell(_ field:NSSearchField) -> NSView {
+// The borderless search cell's native ring gets clipped by the rounded
+// container. Draw focus on the whole pill instead of on the inset cell.
+final class SidebarSearch: NSSearchField {
+    override func textDidBeginEditing(_ notification:Notification) {
+        super.textDidBeginEditing(notification)
+        (superview as? Paper)?.outlined = true
+    }
+    override func textDidEndEditing(_ notification:Notification) {
+        super.textDidEndEditing(notification)
+        (superview as? Paper)?.outlined = false
+    }
+}
+@MainActor func searchWell(_ field:SidebarSearch) -> NSView {
     let well = Paper(Palette.shade,15)
     well.outlined = false
     field.controlSize = .regular
+    field.focusRingType = .none
     field.isBezeled = false
     field.isBordered = false
     field.drawsBackground = false

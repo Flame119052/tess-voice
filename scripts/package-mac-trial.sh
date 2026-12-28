@@ -8,6 +8,7 @@ trial="$work/Tess Voice"
 mkdir -p "$trial/Resources" release
 install -m 755 scripts/install-mac.command "$trial/Install Tess Voice.command"
 install -m 644 scripts/mac-install-location.sh "$trial/Resources/mac-install-location.sh"
+install -m 644 scripts/{prepare-update,finish-update}.sh "$trial/Resources/"
 # Keep the host entry point at its normal path so worker and installer URLs
 # still resolve. One file avoids hundreds of module opens on every launch.
 mkdir -p "$work/dist/src"
@@ -20,10 +21,14 @@ ffmpeg -v error -threads 1 -filter_threads 1 -f lavfi \
 tar -czf "$trial/Resources/trial.tar.gz" package.json package-lock.json \
   dist/src/{learning,recognition,desktop,formatting,shared} assets \
   scripts/{build-native.sh,build-ane.sh,build-s1.sh,build-nano.sh,stage-native.sh,mac-signing.sh,prepare-pair.mjs,test-pair.mjs,check-s1.mjs,check-nano.mjs,ane-model.mjs,test-ane.mjs,footprint.mjs,footprint-macos.c,synthetic-lessons.py} \
-  scripts/{bench-personal.mjs,practice-fixtures.mjs,check-practice.mjs,bench-dictation.mjs,bench-previews.mjs,score-voice.mjs} \
+  scripts/{mac-update.mjs,bench-personal.mjs,practice-fixtures.mjs,check-practice.mjs,bench-dictation.mjs,bench-previews.mjs,score-voice.mjs} \
   src/desktop/{AXTarget.m,AXTarget.h,Hotkey.h} src/mac/{app,ane,s1,nano} \
   docs/{fine-tuning,learning}.md training/{__init__,__main__,head,lessons,local,test_tune,tune}.py training/requirements.txt \
   -C "$work" dist/src/main speech.f32le
+mkdir "$work/stamp"
+tar -xzf "$trial/Resources/trial.tar.gz" -C "$work/stamp"
+node scripts/mac-release.mjs stamp "$work/stamp"
+tar -czf "$trial/Resources/trial.tar.gz" -C "$work/stamp" assets dist package.json package-lock.json scripts src docs training speech.f32le update.json
 # A one-time signing migration may reuse a known, verified local build. Limit
 # it to the exact two payloads, and only if all application inputs agree.
 if [[ -n "${TESS_SIGNING_BASE_ZIP:-}${TESS_SIGNING_BASE_CDHASH:-}" ]]; then

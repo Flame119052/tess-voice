@@ -82,7 +82,9 @@ extension VoiceApp {
         finishFeedback(take,"Sample text","",inserted:true,board:board)
         guard board.changeCount == take.clipboardGeneration else { throw messageError("Confirmed insertion changed clipboard.") }
         finishFeedback(take,"Sample text","Not inserted",inserted:false,board:board)
-        guard board.string(forType:.string) == "Sample text" else { throw messageError("Missing recovery copy.") }
+        guard board.string(forType:.string) == "Sample text",hud.window.contentView?.bounds.height == 38 else {
+            throw messageError("Missing recovery copy or compact notice.")
+        }
         try fixtures.save("copied",hud.window)
         hud.hide()
         take.autoPaste = false

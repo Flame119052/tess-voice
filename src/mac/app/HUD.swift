@@ -98,7 +98,8 @@ import AppKit
         if showingNotice { hide() }
         present(size(for:style))
     }
-    func notice(_ message:String, transcript:String = "", onscreen:Bool = true) {
+    func notice(_ message:String, transcript:String = "", onscreen:Bool = true, copied:Bool = false,
+                update:(()->Void)? = nil) {
         let id = UUID()
         noticeID = id
         let card = Surface(18,behindWindow:true)
@@ -115,25 +116,31 @@ import AppKit
             guard let self, self.noticeID == id else { return }
             NSPasteboard.general.clearContents()
             if NSPasteboard.general.setString(transcript,forType:.string) {
-                self.notice("Copied transcript.")
+                self.notice("Copied",copied:true)
             } else {
                 self.notice("Couldn’t copy. Review in Tess Voice.")
             }
         }
         copy.isHidden = transcript.isEmpty
-        let row = stack([text,copy,dismiss],false,8)
+        let action = Push("Update") { [weak self] in
+            guard let self, self.noticeID == id else { return }
+            self.hide()
+            update?()
+        }
+        action.isHidden = update == nil
+        let row = stack([text,copy,action,dismiss],false,8)
         row.translatesAutoresizingMaskIntoConstraints = false
         card.content.addSubview(row)
-        text.preferredMaxLayoutWidth = transcript.isEmpty ? 280 : 210
+        text.preferredMaxLayoutWidth = transcript.isEmpty && update == nil ? 280 : 210
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo:card.content.leadingAnchor,constant:16),
             row.trailingAnchor.constraint(equalTo:card.content.trailingAnchor,constant:-8),
             row.centerYAnchor.constraint(equalTo:card.content.centerYAnchor)
         ])
         window.contentView = card
-        let size = NSSize(width:348,height:62)
+        let size = copied ? NSSize(width:min(348,max(128,text.intrinsicContentSize.width+60)),height:38) : NSSize(width:348,height:62)
         if onscreen { present(size) } else { window.setContentSize(size) }
-        DispatchQueue.main.asyncAfter(deadline:.now()+6) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline:.now() + (copied ? 1.25 : 6.0)) { [weak self] in
             if self?.noticeID == id { self?.hide() }
         }
     }

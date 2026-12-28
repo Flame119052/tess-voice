@@ -29,6 +29,8 @@ mkdir -p "$resources/training" "$resources/docs"
 cp training/{__init__,__main__,head,lessons,local,test_tune,tune}.py training/requirements.txt "$resources/training/"
 cp docs/{fine-tuning,learning}.md "$resources/docs/"
 cp scripts/{ane-model.mjs,synthetic-lessons.py} "$resources/scripts/"
+cp scripts/mac-update.mjs "$resources/scripts/"
+cp update.json "$resources/"
 cp package.json "$resources/"
 cp -R dist/src/{formatting,learning,main,recognition,shared,desktop} "$resources/dist/src/"
 rm -f "$resources"/dist/src/main/{index,windows}.js
