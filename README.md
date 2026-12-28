@@ -2,6 +2,8 @@
 
 # Tess Voice
 
+[Download the Mac installer](https://github.com/Flame119052/tess-voice/releases/latest/download/tess-voice-Mac.zip) · [Release notes and checksum](https://github.com/Flame119052/tess-voice/releases/latest)
+
 A standalone, on-device speech app with **Dictation** and **Meeting recorder**. The Apple silicon app uses native AppKit controls, a menu-bar recorder, microphone capture, verified text insertion and Draw. The cross-platform desktop build uses Electron. Both share the recognition engine, formatting, model catalog and local library. Neither requires a Tess server, chat or agent account.
 
 The workflow draws on the [Superwhisper desktop examples](https://superwhisper.com/docs/get-started/history) and [Draw gestures](https://superwhisper.com/changelog). This independent app has no hosted subscription, calendar import or mobile sync.
@@ -10,14 +12,15 @@ The workflow draws on the [Superwhisper desktop examples](https://superwhisper.c
 
 ## On an Apple silicon Mac
 
-The native build requires macOS 14 or later and Apple command line tools. To build the installer from this repository, use Node.js 24, FFmpeg with Flite, tar and zip.
+The native build requires macOS 14 or later on Apple silicon and Apple Command Line Tools. If needed, install the tools with `xcode-select --install`.
 
-```sh
-npm ci
-npm run dist:mac-trial
-```
+1. Download the Mac installer above and extract `tess-voice-Mac.zip`.
+2. Quit any running copy of Tess Voice and open **Install Tess Voice.command**. The first run downloads build dependencies and about 1 GB of speech and formatting models.
+3. Click the striped **T** in the menu bar and choose **Open Tess Voice**. Use **Settings → Shortcuts** to choose your dictation key and editors.
 
-Look in `release/` for the installer. Extract `tess-voice-Mac.zip` and open **Install Tess Voice.command**. The installer uses a private build directory and downloads the pinned Node runtime, production libraries, speech source and model files. It checks the signature and both models with generated speech. New installations use `/Applications` when writable, or `~/Applications` otherwise. Updates keep the existing location. Running the same installer again reopens a verified matching build, preserving its local signature. The installer contains no user profile or model weights.
+The installer builds the app locally in a private directory. It checks the signature and both models with generated speech. New installations use `/Applications` when writable, or `~/Applications` otherwise. Updates keep the existing location. Running the same installer again reopens a verified matching build, preserving its local signature. The installer contains no user profile or model weights.
+
+To build the installer yourself, use Node.js 24, FFmpeg with Flite, tar and zip. Run `npm ci` and then `npm run dist:mac-trial`. The archive appears in `release/`.
 
 **Keeping permissions across updates.** On the first installation or the first update from a temporary signature, the installer creates **Tess Voice Local Signing** in your login Keychain. The private key stays on this Mac. If Keychain asks whether `codesign` can use this key during installation, you can approve it in the macOS prompt. After switching, macOS may ask once more for microphone, editor or shortcut access. Keep the Keychain item and use the new installer for future updates.
 
