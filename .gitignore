@@ -1,0 +1,29 @@
+node_modules/
+dist/
+build/
+release/
+coverage/
+*.log
+*.tsbuildinfo
+.DS_Store
+.vscode/
+
+# Keep private practice exports, local model files and Python build products out of Git.
+tess-voice-lessons-*/
+training/.venv/
+training/runs/
+__pycache__/
+*.pyc
+*.gguf
+*.safetensors
+
+# Local configuration, credentials and dictation history
+.env
+.env.*
+*.sqlite*
+*.key
+*.pem
+*.p12
+*.keychain-db
+*.wav
+*.f32le

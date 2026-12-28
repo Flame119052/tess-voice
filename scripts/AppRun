@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+# Let Electron select its sandbox, even on distributions with restricted user
+# namespaces. Those systems can use the installed Debian package instead.
+root=${APPDIR:-$(dirname "$(readlink -f "$0")")}
+export XDG_DATA_DIRS="$root/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export LD_LIBRARY_PATH="$root/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$root/tess-voice" "$@"

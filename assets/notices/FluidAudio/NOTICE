@@ -1,0 +1,6 @@
+The optional tess-ane speech worker includes selected Cohere and Float16
+conversion sources from FluidAudio v0.18.8 by FluidInference.
+https://github.com/FluidInference/FluidAudio
+Distributed under the Apache License, Version 2.0 in LICENSE.
+The local integration supplies its own worker, model names and value types.
+Cohere Transcribe 2 Nano model files are downloaded separately.

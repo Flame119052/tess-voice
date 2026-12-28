@@ -1,0 +1,6 @@
+<svg width="1024" height="1024" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <title>Tess Voice</title>
+  <rect x="7" y="7" width="114" height="114" rx="28" fill="#191a1b"/>
+  <rect x="7.5" y="7.5" width="113" height="113" rx="27.5" fill="none" stroke="#fff" stroke-opacity=".16"/>
+  <path id="voice" d="M29 40v10 M46.5 40v28 M64 40v51 M81.5 40v28 M99 40v10" fill="none" stroke="#faf9f5" stroke-width="12" stroke-linecap="round"/>
+</svg>

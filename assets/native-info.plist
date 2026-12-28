@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Tess Voice</string>
+  <key>CFBundleDisplayName</key><string>Tess Voice</string>
+  <key>CFBundleExecutable</key><string>Tess Voice</string>
+  <key>CFBundleIdentifier</key><string>local.tessvoice.app</string>
+  <key>CFBundleIconFile</key><string>Voice</string>
+  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>0.2.0</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>LSUIElement</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>Record your dictation, practice clips and meetings for transcription on this Mac.</string>
+  <key>NSAudioCaptureUsageDescription</key><string>Include sound from other apps in a meeting only when you select Include Mac audio. Audio stays on this Mac.</string>
+  <key>NSScreenCaptureUsageDescription</key><string>Screen annotation includes the area you mark. Shift sketches use ink alone.</string>
+  <key>NSHumanReadableCopyright</key><string>Tess Voice · on-device dictation</string>
+</dict></plist>

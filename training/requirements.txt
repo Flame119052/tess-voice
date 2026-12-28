@@ -1,0 +1,2 @@
+# Optional. Use a matching PyTorch CPU wheel for your platform.
+transformers[torch,audio]==5.27.0
