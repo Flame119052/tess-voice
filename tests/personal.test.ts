@@ -1,8 +1,8 @@
 import { WaveRecording } from '../src/main/audio.js'
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { libraryDirectory } from './library-directory.js'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -14,7 +14,7 @@ import { S1_ID } from '../src/shared/normalizer.js'
 import type { Entry } from '../src/shared/api.js'
 
 function setup(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'tess-voice-tests-'))
+  const dir = libraryDirectory('tess-voice-tests-')
   const library = new Library(dir, 'darwin')
   const personal = new PersonalVoice(library)
   t.after(() => {
@@ -494,7 +494,7 @@ test('deleting large audio releases disk pages without deleting meeting notes or
   assert.equal(library.preferences.keepAudio, true)
 })
 test('the first large manual deletion on an old database enables incremental compaction', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'tess-legacy-'))
+  const dir = libraryDirectory('tess-legacy-')
   const file = join(dir, 'library.sqlite')
   const db = new DatabaseSync(file)
   db.exec('PRAGMA auto_vacuum=NONE;CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)')
