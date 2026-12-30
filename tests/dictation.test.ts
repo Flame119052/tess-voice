@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, rmSync } from 'node:fs'
+import { libraryDirectory } from './library-directory.js'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { Library } from '../src/main/library.js'
@@ -19,7 +19,7 @@ function setup(
   responsive = false,
   verified?: Promise<boolean>,
 ) {
-  const dir = mkdtempSync(join(tmpdir(), 'voice-library-'))
+  const dir = libraryDirectory('voice-library-')
   const library = new Library(dir)
   t.after(() => {
     library.close()
